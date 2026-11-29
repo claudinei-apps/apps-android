@@ -64,6 +64,8 @@ public final class ImpressoraSunmi {
         void centro(boolean on) { cmd(0x1b, 0x61, on ? 1 : 0); }
         void negrito(boolean on) { cmd(0x1b, 0x45, on ? 1 : 0); }
         void grande(boolean on) { cmd(0x1d, 0x21, on ? 0x11 : 0x00); }
+        /** Texto mais alto (dobra a altura e mantém as 32 colunas). */
+        void alto(boolean on) { cmd(0x1d, 0x21, on ? 0x01 : 0x00); }
         void linha(String t) {
             byte[] b = ascii(t).getBytes();
             o.write(b, 0, b.length);
@@ -89,11 +91,14 @@ public final class ImpressoraSunmi {
         c.centro(true);
         c.negrito(true); c.grande(true); c.linha("TURF WORLD"); c.grande(false); c.negrito(false);
         String ponto = t.optString("ponto", "");
+        c.alto(true);
         if (!ponto.isEmpty()) c.linha(ponto);
         c.linha(new SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.US).format(new Date()));
         c.linha("CORRIDA " + t.optString("corrida", ""));
+        c.alto(false);
         c.centro(false);
         c.linha(TRACO);
+        c.alto(true);
         c.linha("CAVALO   APOSTA   ODDS");
         JSONArray ls = t.optJSONArray("lines");
         if (ls != null) {
@@ -101,13 +106,16 @@ public final class ImpressoraSunmi {
                 JSONObject l = ls.optJSONObject(i);
                 if (l == null) continue;
                 long st = Math.round(l.optLong("stake_cents", 0) / 100.0);
-                c.linha(pad(String.valueOf(l.optInt("horse")), 9) + pad(String.valueOf(st), 9) + "x" + l.opt("odd"));
+                c.linha(pad(String.valueOf(l.optInt("horse")), 9) + pad(String.valueOf(st), 9) + l.opt("odd"));
             }
         }
+        c.alto(false);
         c.linha(TRACO);
         c.negrito(true);
+        c.alto(true);
         c.linha("TICKET " + t.optString("ticketId", ""));
         c.linha("TOTAL " + dinheiro(t.optLong("total_stake_cents", 0)));
+        c.alto(false);
         c.negrito(false);
         return enviar(c.fim());
     }
