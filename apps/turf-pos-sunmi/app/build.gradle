@@ -13,12 +13,10 @@ android {
         applicationId 'br.claudinei.turf_pos_sunmi'
         minSdk 21
         targetSdk 34
-        // o celular aceita a atualização por cima só se o número subir
         versionCode Integer.parseInt(numeroBuild)
         versionName '1.0.' + numeroBuild
     }
 
-    // chave de DEBUG fixa, commitada de propósito (não é segredo: só serve para testes)
     signingConfigs {
         debug {
             storeFile file('debug.keystore')
@@ -38,4 +36,9 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+}
+
+dependencies {
+    // impressora interna Sunmi (V1s, V2, P2...)
+    implementation 'com.sunmi:printerlibrary:1.0.18'
 }
