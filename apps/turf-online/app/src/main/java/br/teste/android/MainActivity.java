@@ -8,6 +8,7 @@ import android.os.Bundle;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -24,7 +25,13 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         web = new WebView(this);
         web.setBackgroundColor(Color.BLACK);
-        setContentView(web, new ViewGroup.LayoutParams(-1, -1));
+        FrameLayout box = new FrameLayout(this);
+        box.setBackgroundColor(Color.BLACK);
+        int lado = (int) (36 * getResources().getDisplayMetrics().density);
+        int vert = (int) (6 * getResources().getDisplayMetrics().density);
+        box.setPadding(lado, vert, lado, vert);
+        box.addView(web, new FrameLayout.LayoutParams(-1, -1));
+        setContentView(box, new ViewGroup.LayoutParams(-1, -1));
         hideBars();
 
         WebSettings s = web.getSettings();
