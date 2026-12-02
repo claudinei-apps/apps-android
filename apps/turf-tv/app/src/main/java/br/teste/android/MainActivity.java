@@ -71,7 +71,7 @@ public class MainActivity extends Activity {
         raiz.setBackgroundColor(Color.rgb(10, 30, 110));
         setContentView(raiz);
         modoTelaCheia();
-        if (!prefs.getBoolean("configurado", false)) escolherPonto(); else abrirTv();
+        if (!prefs.getBoolean("configurado", false) || ponto().isEmpty()) escolherPonto(); else abrirTv();
     }
 
     @Override
@@ -91,7 +91,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Codigo do ponto; vazio = ponto principal. */
+    /** Codigo do ponto. */
     private String ponto() { return prefs.getString("ponto", ""); }
 
     private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
@@ -115,11 +115,11 @@ public class MainActivity extends Activity {
         TextView t = texto("TURF WORLD TV", 30, Color.YELLOW);
         t.setTypeface(Typeface.DEFAULT_BOLD);
         l.addView(t);
-        l.addView(texto("Qual ponto esta TV vai mostrar?", 18, Color.WHITE));
+        l.addView(texto("Digite o código da TV", 18, Color.WHITE));
         final EditText ed = new EditText(this);
         ed.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         ed.setSingleLine(true);
-        ed.setHint("Código do ponto (ou cole o link)");
+        ed.setHint("Código da TV (ou cole o link)");
         ed.setTextColor(Color.BLACK);
         ed.setHintTextColor(Color.GRAY);
         ed.setBackgroundColor(Color.WHITE);
@@ -132,16 +132,12 @@ public class MainActivity extends Activity {
         outro.setText("ABRIR COM O CÓDIGO DIGITADO");
         outro.setOnClickListener(v -> {
             String c = extrairPonto(ed.getText().toString());
-            if (!c.matches("[A-Za-z0-9]{4,40}")) { aviso.setText("Código inválido. Para o ponto principal use o outro botão."); return; }
+            if (!c.matches("[A-Za-z0-9]{4,40}")) { aviso.setText("Código inválido. Confira o código da TV."); return; }
             salvar(c);
         });
         l.addView(outro);
-        Button principal = new Button(this);
-        principal.setText("USAR O PONTO PRINCIPAL");
-        principal.setOnClickListener(v -> salvar(""));
-        l.addView(principal);
         raiz.addView(l, new FrameLayout.LayoutParams(-1, -1));
-        principal.requestFocus();
+        ed.requestFocus();
     }
 
     private void salvar(String codigo) {
@@ -188,7 +184,6 @@ public class MainActivity extends Activity {
         recarregar();
     }
 
-    /** ?ponto= vazio faz a pagina voltar ao ponto principal (ela guarda o ultimo ponto no aparelho). */
     private String urlTv() { return "https://" + HOST + "/tv/?ponto=" + Uri.encode(ponto()); }
 
     private void recarregar() {
@@ -238,10 +233,10 @@ public class MainActivity extends Activity {
     }
 
     private void menu() {
-        String nome = ponto().isEmpty() ? "principal" : ponto();
-        String[] op = {"Recarregar a TV", "Trocar o ponto", "Limpar cache e recarregar", "Sair do app"};
+        String nome = ponto().isEmpty() ? "-" : ponto();
+        String[] op = {"Recarregar a TV", "Trocar o código da TV", "Limpar cache e recarregar", "Sair do app"};
         new AlertDialog.Builder(this)
-                .setTitle("Menu (ponto: " + nome + ")")
+                .setTitle("Menu (código: " + nome + ")")
                 .setItems(op, (d, i) -> {
                     if (i == 0) recarregar();
                     else if (i == 1) escolherPonto();
