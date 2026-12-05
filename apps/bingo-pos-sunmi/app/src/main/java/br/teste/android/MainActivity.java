@@ -179,19 +179,25 @@ public class MainActivity extends Activity {
     }
 
     private void menu() {
-        String[] op = {"Recarregar a POS", "Testar a impressora", "Limpar cache e recarregar", "Sair do app"};
+        String[] op = {
+                "Recarregar a POS",
+                "Escolher impressora (atual: " + SeletorImpressora.atualNome(this) + ")",
+                "Testar a impressora",
+                "Limpar cache e recarregar",
+                "Sair do app"};
         new AlertDialog.Builder(this)
                 .setTitle("Bingo POS Sunmi " + versao())
                 .setItems(op, (d, i) -> {
                     if (i == 0) recarregar();
-                    else if (i == 1) {
+                    else if (i == 1) SeletorImpressora.mostrar(this);
+                    else if (i == 2) {
                         fila.execute(() -> {
                             String r = ImpressoraSunmi.teste("https://" + HOST);
                             ui.post(() -> new AlertDialog.Builder(this)
                                     .setMessage(r == null ? "Teste enviado para a impressora." : r)
                                     .setPositiveButton("OK", null).show());
                         });
-                    } else if (i == 2) { web.clearCache(true); recarregar(); }
+                    } else if (i == 3) { web.clearCache(true); recarregar(); }
                     else finish();
                 })
                 .setNegativeButton("Fechar", null)
