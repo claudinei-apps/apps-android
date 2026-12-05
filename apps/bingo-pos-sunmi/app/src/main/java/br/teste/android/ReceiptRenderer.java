@@ -21,7 +21,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
-/** Desenha o comprovante do bingo como imagem (mesmo layout do app A930), com QR de conferência. */
+/** Desenha o comprovante do bingo como imagem, com QR de conferência. */
 public final class ReceiptRenderer {
 
     private interface Step { int draw(Canvas c, int y); }
@@ -41,6 +41,7 @@ public final class ReceiptRenderer {
         p.setColor(Color.BLACK);
         p.setTextSize(size * s);
         p.setTypeface(Typeface.create(Typeface.MONOSPACE, bold ? Typeface.BOLD : Typeface.NORMAL));
+        p.setFakeBoldText(bold);
         return p;
     }
 
@@ -84,20 +85,25 @@ public final class ReceiptRenderer {
         });
     }
 
-    private void row(final String left, final String right, float size, final boolean bold) {
-        final Paint p = paint(size, bold);
-        final int lineH = Math.round(p.getFontSpacing());
+    /** Linha com rótulo à esquerda e valor à direita, na mesma altura. Se não couber, o valor desce. */
+    private void row(final String left, final String right, float size, final boolean boldValue) {
+        final Paint pl = paint(size, true);
+        final Paint pr = paint(size, boldValue);
+        final int lineH = Math.round(pl.getFontSpacing() + 3 * s);
         final int margin = Math.round(4 * s);
-        heights.add(lineH);
+        final boolean cabe = pl.measureText(left) + pr.measureText(right) + 12 * s <= w - margin * 2;
+        final int h = cabe ? lineH : lineH * 2;
+        heights.add(h);
         steps.add((c, y) -> {
-            c.drawText(left, margin, y - p.ascent(), p);
-            c.drawText(right, w - margin - p.measureText(right), y - p.ascent(), p);
-            return y + lineH;
+            c.drawText(left, margin, y - pl.ascent(), pl);
+            int yv = cabe ? y : y + lineH;
+            c.drawText(right, w - margin - pr.measureText(right), yv - pr.ascent(), pr);
+            return y + h;
         });
     }
 
     private void line() {
-        final int h = Math.round(10 * s);
+        final int h = Math.round(14 * s);
         heights.add(h);
         steps.add((c, y) -> {
             Paint p = paint(10, false);
@@ -120,7 +126,7 @@ public final class ReceiptRenderer {
         if (values.isEmpty()) return;
         final int margin = Math.round(4 * s);
         final int cell = (w - margin * 2) / cols;
-        final int cellH = Math.round(size * s * 1.7f);
+        final int cellH = Math.round(size * s * 1.75f);
         final int rows = (values.size() + cols - 1) / cols;
         heights.add(rows * cellH + Math.round(4 * s));
         steps.add((c, y) -> {
@@ -154,7 +160,7 @@ public final class ReceiptRenderer {
             hints.put(EncodeHintType.CHARACTER_SET, "UTF-8");
             m = new QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, size, size, hints);
         } catch (Exception e) {
-            text("Confira em: " + content, 14, false, true);
+            text("Confira em: " + content, 16, false, true);
             return;
         }
         heights.add(size + Math.round(6 * s));
@@ -205,56 +211,60 @@ public final class ReceiptRenderer {
         ReceiptRenderer r = new ReceiptRenderer(width);
         boolean summary = "BINGO_SUMMARY".equals(t.optString("receiptKind"));
 
-        r.text(t.optString("tenant"), 22, true, true);
-        r.text(t.optString("salePoint", t.optString("point")), 18, false, true);
+        // nome do ponto no topo (sem o nome da banca)
+        r.text(t.optString("salePoint", t.optString("point")), 24, true, true);
         r.line();
-        r.text("BINGO 90", 28, true, true);
+        r.text("BINGO 90", 34, true, true);
         if (summary) {
-            r.text(t.optInt("quantity") + " CARTELAS", 22, true, true);
-            r.text("COMPROVANTE " + t.optString("ticketId"), 18, true, true);
+            r.text(t.optInt("quantity") + " CARTELAS", 28, true, true);
+            r.text("COMPROVANTE " + t.optString("ticketId"), 22, true, true);
         } else {
-            r.text("CARTELA " + t.optString("ticketId"), 24, true, true);
+            r.text("CARTELA " + t.optString("ticketId"), 28, true, true);
         }
-        r.row("SORTEIO #" + t.optString("round"), t.optString("drawDate"), 17, true);
+        r.space(4);
+        r.text("SORTEIO #" + t.optString("round"), 24, true, true);
+        r.text(t.optString("drawDate"), 22, false, true);
         r.line();
 
         List<String> values = new ArrayList<>();
         JSONArray arr = summary ? t.optJSONArray("cardIds") : t.optJSONArray("numbers");
         if (arr != null) for (int i = 0; i < arr.length(); i++) values.add(two(arr.optString(i)));
         if (summary) {
-            r.text("NUMEROS DAS CARTELAS", 16, true, true);
-            r.grid(values, 3, 20);
+            r.text("NUMEROS DAS CARTELAS", 20, true, true);
+            r.space(2);
+            r.grid(values, 3, 26);
         } else {
-            r.grid(values, 5, 26);
+            r.grid(values, 5, 30);
         }
         r.line();
 
-        r.row("VALOR", t.optString("bet"), 20, true);
-        r.row("PAGAMENTO", t.optString("paymentMethod"), 15, false);
-        r.row("SITUACAO", t.optString("statusText"), 15, false);
-        if (!t.optString("operator").isEmpty()) r.row("OPERADOR", t.optString("operator"), 15, false);
+        r.row("VALOR", t.optString("bet"), 28, true);
+        r.row("PAGAMENTO", t.optString("paymentMethod"), 20, false);
+        r.row("SITUACAO", t.optString("statusText"), 20, false);
+        if (!t.optString("operator").isEmpty()) r.row("OPERADOR", t.optString("operator"), 20, false);
         if (t.optBoolean("isReprint")) {
             r.space(4);
-            r.text("REIMPRESSAO - COPIA " + t.optInt("copyNumber"), 18, true, true);
-            r.text(t.optString("printLabel"), 14, false, true);
+            r.text("REIMPRESSAO - COPIA " + t.optInt("copyNumber"), 22, true, true);
+            r.text(t.optString("printLabel"), 18, false, true);
         }
 
         JSONArray prizes = t.optJSONArray("paytablePrizes");
         if (prizes != null && prizes.length() > 0) {
             r.line();
-            r.text(t.optString("paytableTitle", "PREMIOS"), 17, true, true);
+            r.text(t.optString("paytableTitle", "PREMIOS"), 22, true, true);
+            r.space(2);
             for (int i = 0; i < prizes.length(); i++) {
                 JSONObject p = prizes.optJSONObject(i);
                 if (p == null) continue;
-                r.row(prizeName(p.optInt("matches")), p.optString("amount"), 17, false);
+                r.row(prizeName(p.optInt("matches")), p.optString("amount"), 22, true);
             }
         }
 
         String url = t.optString("validationUrl");
         if (!url.isEmpty()) {
             r.line();
-            r.text("CONFIRA SEU PREMIO", 18, true, true);
-            r.text("Aponte a camera do celular", 14, false, true);
+            r.text("CONFIRA SEU PREMIO", 24, true, true);
+            r.text("Aponte a camera do celular", 18, false, true);
             r.space(4);
             r.qr(url);
         }
@@ -264,14 +274,14 @@ public final class ReceiptRenderer {
 
     public static Bitmap test(int width, String url) {
         ReceiptRenderer r = new ReceiptRenderer(width);
-        r.text("TESTE DE IMPRESSAO", 24, true, true);
-        r.text("Bingo POS Sunmi", 18, false, true);
+        r.text("TESTE DE IMPRESSAO", 26, true, true);
+        r.text("Bingo POS Sunmi", 20, false, true);
         r.line();
         List<String> nums = new ArrayList<>();
         for (int i = 1; i <= 15; i++) nums.add(two(String.valueOf(i * 6)));
-        r.grid(nums, 5, 26);
+        r.grid(nums, 5, 30);
         r.line();
-        r.text("O QR abaixo deve abrir o site", 14, false, true);
+        r.text("O QR abaixo deve abrir o site", 18, false, true);
         r.qr(url);
         r.space(30);
         return r.render();
