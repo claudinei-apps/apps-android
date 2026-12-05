@@ -39,3 +39,10 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 }
+
+dependencies {
+    // impressora interna Sunmi (V1s, V2, P2...)
+    implementation 'com.sunmi:printerlibrary:1.0.18'
+    // QR Code do comprovante
+    implementation 'com.google.zxing:core:3.3.3'
+}
