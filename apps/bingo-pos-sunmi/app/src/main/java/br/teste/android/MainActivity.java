@@ -84,7 +84,10 @@ public class MainActivity extends Activity {
             @Override
             public boolean onConsoleMessage(ConsoleMessage m) {
                 if (m.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
-                    aviso("Erro na tela: " + m.message() + " (linha " + m.lineNumber() + ")");
+                    String msg = m.message() == null ? "" : m.message();
+                    // aviso de estilo bloqueado pela política de segurança: inofensivo, não mostrar
+                    if (msg.contains("Content Security Policy")) return true;
+                    aviso("Erro na tela: " + msg + " (linha " + m.lineNumber() + ")");
                 }
                 return false;
             }
