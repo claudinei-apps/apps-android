@@ -11,7 +11,7 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 
-/** Impressora interna Sunmi (58 mm = 384 pontos). O comprovante vai como imagem (ESC/POS GS v 0). */
+/** Impressora do comprovante: interna Sunmi (58 mm = 384 pontos) ou Bluetooth escolhida no menu. */
 public final class ImpressoraSunmi {
     private ImpressoraSunmi() {}
 
@@ -76,13 +76,19 @@ public final class ImpressoraSunmi {
     }
 
     private static String enviar(Bitmap bmp) {
-        SunmiPrinterService s = esperar();
-        if (s == null) return "Impressora da maquininha não encontrada.";
         try {
-            s.sendRAWData(raster(bmp), null);
-            return null;
-        } catch (Throwable e) {
-            return "Falha na impressora: " + e.getMessage();
+            String id = app == null ? SeletorImpressora.SUNMI : SeletorImpressora.atualId(app);
+            if (id.startsWith("BT:")) {
+                return SeletorImpressora.enviarBluetooth(id.substring(3), raster(bmp));
+            }
+            SunmiPrinterService s = esperar();
+            if (s == null) return "Impressora da maquininha não encontrada.";
+            try {
+                s.sendRAWData(raster(bmp), null);
+                return null;
+            } catch (Throwable e) {
+                return "Falha na impressora: " + e.getMessage();
+            }
         } finally {
             bmp.recycle();
         }
