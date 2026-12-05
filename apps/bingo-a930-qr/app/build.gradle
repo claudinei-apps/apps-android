@@ -2,7 +2,6 @@ plugins {
     id 'com.android.application'
 }
 
-// número de build vindo do GitHub (sobe a cada execução); fora do GitHub vale 1
 def numeroBuild = System.getenv('GITHUB_RUN_NUMBER') ?: '1'
 
 android {
@@ -13,12 +12,10 @@ android {
         applicationId 'br.claudinei.bingo_a930_qr'
         minSdk 21
         targetSdk 34
-        // o celular aceita a atualização por cima só se o número subir
         versionCode Integer.parseInt(numeroBuild)
         versionName '1.0.' + numeroBuild
     }
 
-    // chave de DEBUG fixa, commitada de propósito (não é segredo: só serve para testes)
     signingConfigs {
         debug {
             storeFile file('debug.keystore')
@@ -38,4 +35,8 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+}
+
+dependencies {
+    implementation 'com.google.zxing:core:3.3.3'
 }
